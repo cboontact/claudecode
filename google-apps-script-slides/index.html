@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>สไลด์นำเสนอ - ซอฟต์แวร์ระบบ</title>
+  <?!= include('css'); ?>
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loading" class="loading-screen">
+    <div class="loader"></div>
+    <p>กำลังโหลดสไลด์...</p>
+  </div>
+
+  <!-- Main Presentation Container -->
+  <div id="presentation" class="presentation-container" style="display: none;">
+    <!-- Slide Container -->
+    <div id="slideContainer" class="slide-container">
+      <!-- Slides will be dynamically loaded here -->
+    </div>
+
+    <!-- Navigation Controls -->
+    <div class="navigation-controls">
+      <button id="prevBtn" class="nav-btn prev-btn" title="ก่อนหน้า">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <div class="slide-info">
+        <span id="currentSlide">1</span> / <span id="totalSlides">0</span>
+      </div>
+
+      <button id="nextBtn" class="nav-btn next-btn" title="ถัดไป">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="progress-bar-container">
+      <div id="progressBar" class="progress-bar"></div>
+    </div>
+
+    <!-- Additional Controls -->
+    <div class="additional-controls">
+      <button id="fullscreenBtn" class="control-btn" title="เต็มจอ">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+        </svg>
+      </button>
+
+      <button id="menuBtn" class="control-btn" title="เมนู">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Slide Menu (Hidden by default) -->
+    <div id="slideMenu" class="slide-menu" style="display: none;">
+      <div class="menu-header">
+        <h3>รายการสไลด์</h3>
+        <button id="closeMenuBtn" class="close-menu-btn">✕</button>
+      </div>
+      <div id="slideList" class="slide-list">
+        <!-- Slide thumbnails will be dynamically loaded here -->
+      </div>
+    </div>
+
+    <!-- Keyboard Shortcuts Info -->
+    <div id="shortcutsInfo" class="shortcuts-info" style="display: none;">
+      <div class="shortcuts-content">
+        <h3>คีย์ลัด</h3>
+        <ul>
+          <li><kbd>→</kbd> หรือ <kbd>Space</kbd> - สไลด์ถัดไป</li>
+          <li><kbd>←</kbd> หรือ <kbd>Backspace</kbd> - สไลด์ก่อนหน้า</li>
+          <li><kbd>Home</kbd> - สไลด์แรก</li>
+          <li><kbd>End</kbd> - สไลด์สุดท้าย</li>
+          <li><kbd>F</kbd> - เปิด/ปิดเต็มจอ</li>
+          <li><kbd>M</kbd> - เปิด/ปิดเมนู</li>
+          <li><kbd>?</kbd> - แสดงคีย์ลัด</li>
+        </ul>
+        <button id="closeShortcutsBtn" class="btn-primary">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Button -->
+  <button id="helpBtn" class="help-btn" title="ความช่วยเหลือ">?</button>
+
+  <!-- Include JavaScript -->
+  <?!= include('javascript'); ?>
+</body>
+</html>

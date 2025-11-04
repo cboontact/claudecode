@@ -1,0 +1,446 @@
+<script>
+// ==================== Global Variables ====================
+let slidesData = [];
+let currentSlideIndex = 0;
+
+// ==================== Initialize Application ====================
+document.addEventListener('DOMContentLoaded', function() {
+  loadSlidesData();
+});
+
+// ==================== Load Slides Data ====================
+function loadSlidesData() {
+  try {
+    // Call Google Apps Script function to get slides data
+    google.script.run
+      .withSuccessHandler(onSlidesDataLoaded)
+      .withFailureHandler(onError)
+      .getSlidesData();
+  } catch (error) {
+    console.error('Error loading slides data:', error);
+    onError(error);
+  }
+}
+
+// ==================== Success Handler ====================
+function onSlidesDataLoaded(data) {
+  if (!data || data.length === 0) {
+    showError('ไม่พบข้อมูลสไลด์');
+    return;
+  }
+
+  slidesData = data;
+  initializePresentation();
+}
+
+// ==================== Error Handler ====================
+function onError(error) {
+  console.error('Error:', error);
+  showError('เกิดข้อผิดพลาดในการโหลดข้อมูล: ' + error);
+}
+
+function showError(message) {
+  const loadingScreen = document.getElementById('loading');
+  if (loadingScreen) {
+    loadingScreen.innerHTML = `
+      <div style="color: white; text-align: center;">
+        <h2>⚠️ เกิดข้อผิดพลาด</h2>
+        <p>${message}</p>
+        <button onclick="location.reload()" style="margin-top: 20px; padding: 10px 20px; background: white; color: #667eea; border: none; border-radius: 5px; cursor: pointer; font-size: 16px;">โหลดใหม่</button>
+      </div>
+    `;
+  }
+}
+
+// ==================== Initialize Presentation ====================
+function initializePresentation() {
+  hideLoading();
+  renderSlides();
+  renderSlideMenu();
+  setupEventListeners();
+  showSlide(0);
+  updateProgressBar();
+}
+
+// ==================== Hide Loading Screen ====================
+function hideLoading() {
+  const loadingScreen = document.getElementById('loading');
+  const presentation = document.getElementById('presentation');
+
+  if (loadingScreen) {
+    loadingScreen.style.display = 'none';
+  }
+  if (presentation) {
+    presentation.style.display = 'flex';
+  }
+}
+
+// ==================== Render Slides ====================
+function renderSlides() {
+  const slideContainer = document.getElementById('slideContainer');
+  const totalSlidesSpan = document.getElementById('totalSlides');
+
+  if (!slideContainer) return;
+
+  slideContainer.innerHTML = '';
+
+  slidesData.forEach((slide, index) => {
+    const slideElement = createSlideElement(slide, index);
+    slideContainer.appendChild(slideElement);
+  });
+
+  if (totalSlidesSpan) {
+    totalSlidesSpan.textContent = slidesData.length;
+  }
+}
+
+// ==================== Create Slide Element ====================
+function createSlideElement(slide, index) {
+  const slideDiv = document.createElement('div');
+  slideDiv.className = `slide ${slide.type}-slide`;
+  slideDiv.setAttribute('data-slide-id', slide.id);
+  slideDiv.setAttribute('data-slide-index', index);
+  slideDiv.style.backgroundColor = slide.bgColor || '#FFFFFF';
+
+  let slideHTML = '';
+
+  if (slide.type === 'title') {
+    slideHTML = `
+      <h1>${slide.title}</h1>
+      ${slide.subtitle ? `<div class="subtitle">${slide.subtitle}</div>` : ''}
+      ${slide.content ? `<div class="content">${slide.content}</div>` : ''}
+    `;
+  } else {
+    slideHTML = `
+      <h2>${slide.title}</h2>
+      ${slide.subtitle ? `<div class="subtitle">${slide.subtitle}</div>` : ''}
+      <div class="content">${slide.content}</div>
+    `;
+  }
+
+  if (slide.image) {
+    slideHTML += `<img src="${slide.image}" alt="${slide.title}" style="max-width: 100%; height: auto; margin-top: 20px;">`;
+  }
+
+  slideDiv.innerHTML = slideHTML;
+  return slideDiv;
+}
+
+// ==================== Render Slide Menu ====================
+function renderSlideMenu() {
+  const slideList = document.getElementById('slideList');
+  if (!slideList) return;
+
+  slideList.innerHTML = '';
+
+  slidesData.forEach((slide, index) => {
+    const thumbnailDiv = document.createElement('div');
+    thumbnailDiv.className = 'slide-thumbnail';
+    thumbnailDiv.setAttribute('data-index', index);
+    thumbnailDiv.innerHTML = `
+      <div class="thumbnail-number">สไลด์ ${index + 1}</div>
+      <div class="thumbnail-title">${slide.title}</div>
+    `;
+
+    thumbnailDiv.addEventListener('click', function() {
+      showSlide(index);
+      closeSlideMenu();
+    });
+
+    slideList.appendChild(thumbnailDiv);
+  });
+
+  updateSlideMenuActive();
+}
+
+// ==================== Setup Event Listeners ====================
+function setupEventListeners() {
+  // Navigation buttons
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', previousSlide);
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener('click', nextSlide);
+  }
+
+  // Fullscreen button
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  if (fullscreenBtn) {
+    fullscreenBtn.addEventListener('click', toggleFullscreen);
+  }
+
+  // Menu button
+  const menuBtn = document.getElementById('menuBtn');
+  if (menuBtn) {
+    menuBtn.addEventListener('click', toggleSlideMenu);
+  }
+
+  // Close menu button
+  const closeMenuBtn = document.getElementById('closeMenuBtn');
+  if (closeMenuBtn) {
+    closeMenuBtn.addEventListener('click', closeSlideMenu);
+  }
+
+  // Help button
+  const helpBtn = document.getElementById('helpBtn');
+  if (helpBtn) {
+    helpBtn.addEventListener('click', showShortcuts);
+  }
+
+  // Close shortcuts button
+  const closeShortcutsBtn = document.getElementById('closeShortcutsBtn');
+  if (closeShortcutsBtn) {
+    closeShortcutsBtn.addEventListener('click', hideShortcuts);
+  }
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', handleKeyPress);
+
+  // Close menu when clicking outside
+  const slideMenu = document.getElementById('slideMenu');
+  if (slideMenu) {
+    slideMenu.addEventListener('click', function(e) {
+      if (e.target === slideMenu) {
+        closeSlideMenu();
+      }
+    });
+  }
+
+  // Close shortcuts when clicking outside
+  const shortcutsInfo = document.getElementById('shortcutsInfo');
+  if (shortcutsInfo) {
+    shortcutsInfo.addEventListener('click', function(e) {
+      if (e.target === shortcutsInfo) {
+        hideShortcuts();
+      }
+    });
+  }
+
+  // Touch swipe support
+  let touchStartX = 0;
+  let touchEndX = 0;
+
+  document.addEventListener('touchstart', function(e) {
+    touchStartX = e.changedTouches[0].screenX;
+  });
+
+  document.addEventListener('touchend', function(e) {
+    touchEndX = e.changedTouches[0].screenX;
+    handleSwipe();
+  });
+
+  function handleSwipe() {
+    const swipeThreshold = 50;
+    if (touchEndX < touchStartX - swipeThreshold) {
+      nextSlide();
+    }
+    if (touchEndX > touchStartX + swipeThreshold) {
+      previousSlide();
+    }
+  }
+}
+
+// ==================== Show Slide ====================
+function showSlide(index) {
+  if (index < 0 || index >= slidesData.length) return;
+
+  const slides = document.querySelectorAll('.slide');
+  slides.forEach(slide => slide.classList.remove('active'));
+
+  if (slides[index]) {
+    slides[index].classList.add('active');
+  }
+
+  currentSlideIndex = index;
+  updateSlideInfo();
+  updateNavigationButtons();
+  updateProgressBar();
+  updateSlideMenuActive();
+}
+
+// ==================== Next Slide ====================
+function nextSlide() {
+  if (currentSlideIndex < slidesData.length - 1) {
+    showSlide(currentSlideIndex + 1);
+  }
+}
+
+// ==================== Previous Slide ====================
+function previousSlide() {
+  if (currentSlideIndex > 0) {
+    showSlide(currentSlideIndex - 1);
+  }
+}
+
+// ==================== Update Slide Info ====================
+function updateSlideInfo() {
+  const currentSlideSpan = document.getElementById('currentSlide');
+  if (currentSlideSpan) {
+    currentSlideSpan.textContent = currentSlideIndex + 1;
+  }
+}
+
+// ==================== Update Navigation Buttons ====================
+function updateNavigationButtons() {
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+
+  if (prevBtn) {
+    prevBtn.disabled = currentSlideIndex === 0;
+  }
+  if (nextBtn) {
+    nextBtn.disabled = currentSlideIndex === slidesData.length - 1;
+  }
+}
+
+// ==================== Update Progress Bar ====================
+function updateProgressBar() {
+  const progressBar = document.getElementById('progressBar');
+  if (progressBar && slidesData.length > 0) {
+    const progress = ((currentSlideIndex + 1) / slidesData.length) * 100;
+    progressBar.style.width = progress + '%';
+  }
+}
+
+// ==================== Update Slide Menu Active State ====================
+function updateSlideMenuActive() {
+  const thumbnails = document.querySelectorAll('.slide-thumbnail');
+  thumbnails.forEach((thumbnail, index) => {
+    if (index === currentSlideIndex) {
+      thumbnail.classList.add('active');
+    } else {
+      thumbnail.classList.remove('active');
+    }
+  });
+}
+
+// ==================== Toggle Slide Menu ====================
+function toggleSlideMenu() {
+  const slideMenu = document.getElementById('slideMenu');
+  if (slideMenu) {
+    if (slideMenu.style.display === 'none' || !slideMenu.style.display) {
+      openSlideMenu();
+    } else {
+      closeSlideMenu();
+    }
+  }
+}
+
+// ==================== Open Slide Menu ====================
+function openSlideMenu() {
+  const slideMenu = document.getElementById('slideMenu');
+  if (slideMenu) {
+    slideMenu.style.display = 'block';
+    setTimeout(() => {
+      slideMenu.classList.add('active');
+    }, 10);
+  }
+}
+
+// ==================== Close Slide Menu ====================
+function closeSlideMenu() {
+  const slideMenu = document.getElementById('slideMenu');
+  if (slideMenu) {
+    slideMenu.classList.remove('active');
+    setTimeout(() => {
+      slideMenu.style.display = 'none';
+    }, 300);
+  }
+}
+
+// ==================== Toggle Fullscreen ====================
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(err => {
+      console.error('Error attempting to enable fullscreen:', err);
+    });
+  } else {
+    if (document.exitFullscreen) {
+      document.exitFullscreen();
+    }
+  }
+}
+
+// ==================== Show Shortcuts ====================
+function showShortcuts() {
+  const shortcutsInfo = document.getElementById('shortcutsInfo');
+  if (shortcutsInfo) {
+    shortcutsInfo.style.display = 'flex';
+  }
+}
+
+// ==================== Hide Shortcuts ====================
+function hideShortcuts() {
+  const shortcutsInfo = document.getElementById('shortcutsInfo');
+  if (shortcutsInfo) {
+    shortcutsInfo.style.display = 'none';
+  }
+}
+
+// ==================== Handle Keyboard Press ====================
+function handleKeyPress(e) {
+  // Don't handle shortcuts if shortcuts info is open (except Escape)
+  const shortcutsInfo = document.getElementById('shortcutsInfo');
+  if (shortcutsInfo && shortcutsInfo.style.display === 'flex' && e.key !== 'Escape') {
+    return;
+  }
+
+  switch(e.key) {
+    case 'ArrowRight':
+    case ' ':
+      e.preventDefault();
+      nextSlide();
+      break;
+    case 'ArrowLeft':
+    case 'Backspace':
+      e.preventDefault();
+      previousSlide();
+      break;
+    case 'Home':
+      e.preventDefault();
+      showSlide(0);
+      break;
+    case 'End':
+      e.preventDefault();
+      showSlide(slidesData.length - 1);
+      break;
+    case 'f':
+    case 'F':
+      e.preventDefault();
+      toggleFullscreen();
+      break;
+    case 'm':
+    case 'M':
+      e.preventDefault();
+      toggleSlideMenu();
+      break;
+    case '?':
+      e.preventDefault();
+      showShortcuts();
+      break;
+    case 'Escape':
+      e.preventDefault();
+      closeSlideMenu();
+      hideShortcuts();
+      break;
+    default:
+      break;
+  }
+}
+
+// ==================== Utility Functions ====================
+function goToSlide(slideNumber) {
+  const index = slideNumber - 1;
+  if (index >= 0 && index < slidesData.length) {
+    showSlide(index);
+  }
+}
+
+// ==================== Console Helper ====================
+console.log('%c🎓 สไลด์นำเสนอ - ซอฟต์แวร์ระบบ', 'font-size: 20px; font-weight: bold; color: #4A90E2;');
+console.log('%cใช้คำสั่ง goToSlide(n) เพื่อไปที่สไลด์ที่ n', 'font-size: 14px; color: #666;');
+console.log('%cตัวอย่าง: goToSlide(5) - ไปที่สไลด์ที่ 5', 'font-size: 12px; color: #999;');
+</script>
